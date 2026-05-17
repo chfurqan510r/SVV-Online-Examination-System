@@ -2,71 +2,61 @@
 -- FUNCTIONAL SPECIFICATION USING VDM-SL
 -- Online Examination System
 -- ============================================================
-
 types
   StudentId = token;
   ExamId    = token;
-
 -- ============================================================
--- SYSTEM STATE
+-- SYSTEM STATE & INVARIANTS
 -- ============================================================
-
 state OnlineExam of
   students  : set of StudentId
   loggedIn  : set of StudentId
   submitted : map StudentId to set of ExamId
-
-inv mk_OnlineExam(st, lg, sub) ==
-  lg subset st
-  and dom sub subset st
-
-init s ==
-  s = mk_OnlineExam({}, {}, {|->})
+inv mk_OnlineExam(students, loggedIn, submitted) ==
+  loggedIn subset students and 
+  dom submitted subset students
+init mu == 
+  mu = mk_OnlineExam({}, {}, {|->})
 end
-
 -- ============================================================
 -- OPERATIONS
 -- ============================================================
-
-operations
-
+operations 
 -- ------------------------------------------------------------
 -- LOGIN
+-- Description   : Adds a registered student to the logged-in pool.
 -- Precondition  : Student must be registered in the system.
--- Postcondition : Student is added to the loggedIn set.
 -- ------------------------------------------------------------
-Login(s? : StudentId)
-ext wr loggedIn : set of StudentId
-    rd students : set of StudentId
-pre  s? in set students
-post loggedIn = loggedIn~ union {s?};
-
+Login : StudentId ==> ()
+Login(s) == 
+( 
+    loggedIn := loggedIn union {s} 
+)
+pre s in set students;
 -- ------------------------------------------------------------
 -- START EXAM
+-- Description   : Allows a logged-in student to begin an exam.
 -- Precondition  : Student must be logged in.
--- Postcondition : The submitted map is unchanged (exam merely
---                 started, not yet submitted).
 -- ------------------------------------------------------------
-StartExam(s? : StudentId, e? : ExamId)
-ext wr submitted : map StudentId to set of ExamId
-pre  s? in set loggedIn
-post submitted = submitted~;
-
+StartExam : StudentId * ExamId ==> ()
+StartExam(s, e) == 
+(
+    skip
+)
+pre s in set loggedIn;
 -- ------------------------------------------------------------
 -- SUBMIT EXAM
+-- Description   : Records a completed exam for the student.
 -- Precondition  : Student must be logged in.
--- Postcondition : If the student already has a submission
---                 record, the exam is added to their set;
---                 otherwise a new entry is created for them.
 -- ------------------------------------------------------------
-SubmitExam(s? : StudentId, e? : ExamId)
-ext wr submitted : map StudentId to set of ExamId
-pre  s? in set loggedIn
-post submitted =
-       if s? in set dom submitted~
-       then submitted~ ++ {s? |-> submitted~(s?) union {e?}}
-       else submitted~ munion {s? |-> {e?}};
-
+SubmitExam : StudentId * ExamId ==> ()
+SubmitExam(s, e) == 
+( 
+    if s in set dom submitted 
+    then submitted := submitted ++ {s |-> submitted(s) union {e}} 
+    else submitted := submitted munion {s |-> {e}} 
+)
+pre s in set loggedIn;
 -- ============================================================
 -- END OF SPECIFICATION
 -- ============================================================
